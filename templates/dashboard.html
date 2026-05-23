@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpendWise | Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=3.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <a class="brand-mark" href="{{ url_for('index') }}">
+                <span class="brand-icon"><i class="fas fa-chart-pie"></i></span>
+                <span><strong>SpendWise</strong><small>Money OS</small></span>
+            </a>
+            <nav class="side-nav">
+                <a href="{{ url_for('index') }}"><i class="fas fa-house"></i><span>Home</span></a>
+                <a href="{{ url_for('dashboard') }}" class="active"><i class="fas fa-table-columns"></i><span>Dashboard</span></a>
+                <a href="{{ url_for('report') }}"><i class="fas fa-chart-line"></i><span>Analytics</span></a>
+                <a href="{{ url_for('add_expense') }}"><i class="fas fa-circle-plus"></i><span>Add</span></a>
+            </nav>
+            <a class="logout-link" href="{{ url_for('logout') }}"><i class="fas fa-arrow-right-from-bracket"></i><span>Logout</span></a>
+        </aside>
+
+        <main class="main-content">
+            <section class="hero-panel dashboard-hero">
+                <div class="hero-copy">
+                    <span class="eyebrow">Dashboard · {{ selected_month }}</span>
+                    <h1>Welcome, {{ session['user_name'] }}</h1>
+                    <p>Your month at a glance, with live totals, category distribution, and transaction history in one place.</p>
+                    <div class="hero-actions">
+                        <a href="{{ url_for('add_expense') }}" class="btn btn-primary"><i class="fas fa-plus"></i>Add Transaction</a>
+                        <button type="button" class="btn btn-ghost" onclick="toggleSummary()"><i class="fas fa-wand-magic-sparkles"></i>Insights</button>
+                    </div>
+                </div>
+                <form class="period-filter" method="GET" action="{{ url_for('dashboard') }}">
+                    <label for="dashboard-month">Period</label>
+                    <select id="dashboard-month" name="month" onchange="this.form.submit()">
+                        {% for m in available_months %}
+                        <option value="{{ m }}" {% if m == selected_month %}selected{% endif %}>{{ m }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </section>
+
+            <section id="summaryReport" class="insight-strip">
+                <i class="fas fa-lightbulb"></i>
+                <p>{{ summary_report }}</p>
+            </section>
+
+            <section class="metric-grid">
+                <div class="metric-card income">
+                    <span class="metric-icon"><i class="fas fa-arrow-trend-up"></i></span>
+                    <p>Total Income</p>
+                    <strong>₹{{ "{:,.2f}".format(total_income) }}</strong>
+                </div>
+                <div class="metric-card expense">
+                    <span class="metric-icon"><i class="fas fa-arrow-trend-down"></i></span>
+                    <p>Total Spending</p>
+                    <strong>₹{{ "{:,.2f}".format(total_expense) }}</strong>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-icon"><i class="fas fa-scale-balanced"></i></span>
+                    <p>Net Balance</p>
+                    <strong>₹{{ "{:,.2f}".format(net_balance) }}</strong>
+                </div>
+            </section>
+
+            <section class="dashboard-grid">
+                <div class="glass-section chart-card">
+                    <div class="section-title">
+                        <div>
+                            <span class="eyebrow">Expenses</span>
+                            <h2>Category mix</h2>
+                        </div>
+                    </div>
+                    <div class="chart-frame">
+                        <canvas id="expenseChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="glass-section">
+                    <div class="section-title">
+                        <div>
+                            <span class="eyebrow">Pulse</span>
+                            <h2>Recent activity</h2>
+                        </div>
+                    </div>
+                    <div class="activity-list compact">
+                        {% for item in data[:5] %}
+                        <div class="activity-item">
+                            <span class="activity-icon {{ item.transaction_type.lower() }}">
+                                <i class="fas {{ 'fa-arrow-down' if item.transaction_type == 'INCOME' else 'fa-arrow-up' }}"></i>
+                            </span>
+                            <div>
+                                <strong>{{ item.category_name }}</strong>
+                                <small>{{ item.type_name }} · {{ item.date }}</small>
+                            </div>
+                            <b class="{{ 'income-text' if item.transaction_type == 'INCOME' else 'expense-text' }}">
+                                {{ "+" if item.transaction_type == 'INCOME' else "-" }}₹{{ "{:,.0f}".format(item.amount) }}
+                            </b>
+                        </div>
+                        {% endfor %}
+                        {% if not data %}
+                        <div class="empty-state"><i class="fas fa-receipt"></i><p>No transactions for this period.</p></div>
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+
+            <section class="glass-section">
+                <div class="section-title">
+                    <div>
+                        <span class="eyebrow">Ledger</span>
+                        <h2>Detailed history</h2>
+                    </div>
+                    <a href="{{ url_for('add_expense') }}" class="link-button">New entry <i class="fas fa-plus"></i></a>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Category</th>
+                                <th>Payment</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th class="align-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in data %}
+                            <tr>
+                                <td>{{ item.date }}</td>
+                                <td><strong>{{ item.category_name }}</strong><small>{{ item.account_name }}</small></td>
+                                <td>{{ item.type_name }}</td>
+                                <td><span class="badge {{ item.transaction_type.lower() }}">{{ item.transaction_type.title() }}</span></td>
+                                <td class="{{ 'income-text' if item.transaction_type == 'INCOME' else 'expense-text' }}">
+                                    {{ "+" if item.transaction_type == 'INCOME' else "-" }}₹{{ "{:,.2f}".format(item.amount) }}
+                                </td>
+                                <td class="align-right">
+                                    <form action="{{ url_for('delete_transaction', expense_id=item.expense_id) }}" method="POST">
+                                        <button type="submit" class="icon-button danger" title="Delete" onclick="return confirm('Delete this record?')"><i class="fas fa-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            {% if not data %}
+                            <tr><td colspan="6"><div class="empty-state"><i class="fas fa-circle-plus"></i><p>No records yet. Add your first transaction to begin.</p></div></td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <a href="{{ url_for('add_expense') }}" class="fab" title="Add Transaction"><i class="fas fa-plus"></i></a>
+
+    <script src="{{ url_for('static', filename='theme.js') }}?v=3.0"></script>
+    <script>
+        function toggleSummary() {
+            document.getElementById('summaryReport').classList.toggle('show');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const ctx = document.getElementById('expenseChart');
+            const labels = {{ chart_labels | tojson | safe }};
+            const values = {{ chart_values | tojson | safe }};
+
+            if (!ctx || values.length === 0) {
+                if (ctx) {
+                    ctx.parentElement.innerHTML = '<div class="empty-state"><i class="fas fa-chart-pie"></i><p>No expense data for this period.</p></div>';
+                }
+                return;
+            }
+
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: ['#7c3aed', '#06b6d4', '#fb7185', '#f59e0b', '#34d399', '#3b82f6', '#f472b6'],
+                        borderColor: 'rgba(255,255,255,0.14)',
+                        borderWidth: 2,
+                        hoverOffset: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '72%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#cbd5e1', padding: 18, boxWidth: 10, usePointStyle: true }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(8, 17, 31, 0.94)',
+                            borderColor: 'rgba(255,255,255,0.16)',
+                            borderWidth: 1,
+                            padding: 12,
+                            cornerRadius: 14
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

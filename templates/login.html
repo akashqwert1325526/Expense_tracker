@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpendWise | Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=3.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <main class="login-stage">
+        <section class="login-hero">
+            <div class="brand-mark large">
+                <span class="brand-icon"><i class="fas fa-chart-pie"></i></span>
+                <span><strong>SpendWise</strong><small>Money OS</small></span>
+            </div>
+            <div class="hero-copy">
+                <span class="eyebrow">Premium finance workspace</span>
+                <h1>Turn daily spending into clear decisions.</h1>
+                <p>A glassmorphism dashboard for tracking income, expenses, trends, and month-by-month financial rhythm.</p>
+            </div>
+            <div class="login-preview">
+                <div class="preview-balance">
+                    <span>Demo balance</span>
+                    <strong>₹12,840</strong>
+                </div>
+                <div class="preview-bars">
+                    <span class="bar-42"></span>
+                    <span class="bar-68"></span>
+                    <span class="bar-52"></span>
+                    <span class="bar-82"></span>
+                    <span class="bar-58"></span>
+                </div>
+            </div>
+        </section>
+
+        <section class="login-card">
+            <button class="theme-toggle" id="mode-toggle" title="Toggle Theme" type="button"><i class="fas fa-moon"></i></button>
+            <div class="form-header">
+                <span class="form-tag">Secure Access</span>
+                <h2>Welcome back</h2>
+                <p>Use the demo credentials or sign in with your account.</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}"><i class="fas fa-circle-info"></i><span>{{ message }}</span></div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form action="{{ url_for('login') }}" method="POST" class="glass-form login-form">
+                <input type="hidden" name="next_url" value="{{ next_url }}">
+                <div class="input-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email" placeholder="demo@example.com" required>
+                </div>
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="demo123" required>
+                </div>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-lock-open"></i>Sign In</button>
+            </form>
+
+            <div class="demo-card">
+                <span>Quick demo</span>
+                <strong>demo@example.com</strong>
+                <small>Password: demo123</small>
+            </div>
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='theme.js') }}?v=3.0"></script>
+</body>
+</html>

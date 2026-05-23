@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpendWise | Add Transaction</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=3.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <a class="brand-mark" href="{{ url_for('index') }}">
+                <span class="brand-icon"><i class="fas fa-chart-pie"></i></span>
+                <span><strong>SpendWise</strong><small>Money OS</small></span>
+            </a>
+            <nav class="side-nav">
+                <a href="{{ url_for('index') }}"><i class="fas fa-house"></i><span>Home</span></a>
+                <a href="{{ url_for('dashboard') }}"><i class="fas fa-table-columns"></i><span>Dashboard</span></a>
+                <a href="{{ url_for('report') }}"><i class="fas fa-chart-line"></i><span>Analytics</span></a>
+                <a href="{{ url_for('add_expense') }}" class="active"><i class="fas fa-circle-plus"></i><span>Add</span></a>
+            </nav>
+            <a class="logout-link" href="{{ url_for('logout') }}"><i class="fas fa-arrow-right-from-bracket"></i><span>Logout</span></a>
+        </aside>
+
+        <main class="main-content form-page">
+            <section class="hero-panel form-hero">
+                <div class="hero-copy">
+                    <span class="eyebrow">New entry</span>
+                    <h1>Add a transaction</h1>
+                    <p>Capture the important details once, then let the dashboard and reports do the heavy lifting.</p>
+                </div>
+                <div class="mini-flow" aria-label="Transaction form steps">
+                    <button type="button" class="active" data-step-target="transaction_type">Type</button>
+                    <button type="button" data-step-target="amount">Details</button>
+                    <button type="button" data-step-target="save-transaction">Save</button>
+                </div>
+            </section>
+
+            <section class="entry-layout">
+                <form id="transaction-form" action="{{ url_for('add_expense') }}" method="POST" class="glass-form">
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label for="transaction_type">Transaction Type</label>
+                            <select id="transaction_type" name="transaction_type">
+                                <option value="EXPENSE">Expense</option>
+                                <option value="INCOME">Income</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label for="transaction_date">Date</label>
+                            <input id="transaction_date" type="date" name="transaction_date" value="{{ today_date }}" required>
+                        </div>
+                    </div>
+
+                    <div class="input-group amount-field">
+                        <label for="amount">Amount</label>
+                        <span>₹</span>
+                        <input id="amount" type="number" step="0.01" name="amount" placeholder="0.00" required>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label for="category">Category</label>
+                            <select id="category" name="category" required>
+                                {% for cat in categories %}
+                                <option value="{{ cat.category_id }}">{{ cat.category_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label for="payment">Payment Mode</label>
+                            <select id="payment" name="payment" required>
+                                {% for p in payments %}
+                                <option value="{{ p.payment_type_id }}">{{ p.type_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="account">Account</label>
+                        <select id="account" name="account" required>
+                            {% for acc in accounts %}
+                            <option value="{{ acc.account_id }}">{{ acc.account_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-actions">
+                        <button id="save-transaction" type="submit" class="btn btn-primary"><i class="fas fa-check"></i>Save Transaction</button>
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-ghost"><i class="fas fa-arrow-left"></i>Cancel</a>
+                    </div>
+                </form>
+
+                <aside class="glass-section entry-tips">
+                    <span class="eyebrow">Flow</span>
+                    <h2>Where this goes next</h2>
+                    <div class="tip-item">
+                        <i class="fas fa-table-columns"></i>
+                        <p>The dashboard updates totals, balance, and recent activity immediately.</p>
+                    </div>
+                    <div class="tip-item">
+                        <i class="fas fa-chart-pie"></i>
+                        <p>Expense entries feed your category chart and monthly trend reports.</p>
+                    </div>
+                    <div class="tip-item">
+                        <i class="fas fa-wallet"></i>
+                        <p>Income entries increase net balance while staying separate from spending analysis.</p>
+                    </div>
+                </aside>
+            </section>
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='theme.js') }}?v=3.0"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('transaction-form');
+            const stepButtons = document.querySelectorAll('.mini-flow button');
+
+            stepButtons.forEach(function(button) {
+                button.addEventListener('click', function() {
+                    stepButtons.forEach(function(item) {
+                        item.classList.remove('active');
+                    });
+                    button.classList.add('active');
+
+                    const target = document.getElementById(button.dataset.stepTarget);
+                    if (!target) return;
+
+                    if (button.dataset.stepTarget === 'save-transaction') {
+                        if (form.reportValidity()) {
+                            form.submit();
+                        } else {
+                            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }
+                        return;
+                    }
+
+                    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    target.focus();
+                });
+            });
+        });
+    </script>
+</body>
+</html>
